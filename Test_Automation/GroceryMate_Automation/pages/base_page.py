@@ -1,72 +1,92 @@
-from selenium.common import TimeoutException
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.common.exceptions import ElementClickInterceptedException, TimeoutException
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+from utils.constants import DEFAULT_TIMEOUT
+
 
 class BasePage:
-    """
-        Parent class for all pages
+    # Toast messages (react-hot-toast style). UNVERIFIED locator: confirm with real HTML.
+    TOAST = (By.XPATH, "//div[@role='status']")
 
-        Provide common methods for all pages.
-        Provides shared browser interaction helpers so individual pages can focus on their specific logic.
-    """
-    DEF_WAIT = 5
-
-    def __init__(self, driver):
+    def __init__(self, driver, timeout=DEFAULT_TIMEOUT):
         self.driver = driver
-        self.wait = WebDriverWait(driver, self.DEF_WAIT)
+        self.wait = WebDriverWait(driver, timeout)
 
-    def open(self, url: str):
+    # ----- navigation -----
+    def open(self, url):
         self.driver.get(url)
         return self
 
-    def get_title(self):
-        return self.driver.title
-
-    def get_url(self):
+    @property
+    def current_url(self):
         return self.driver.current_url
 
-    def find_element(self, locator):
-        """Wait and return each single element"""
-        return self.wait.until(
-            EC.visibility_of_element_located(locator)
-        )
+    def wait_for_url_contains(self, fragment):
+        self.wait.until(EC.url_contains(fragment))
 
-    def find_elements(self, locator):
-        """Wait and return all elements"""
-        self.wait.until(
-            EC.visibility_of_all_elements_located(locator)
-        )
+    def wait_for_url_not_contains(self, fragment):
+        self.wait.until(lambda d: fragment not in d.current_url)
+
+    # ----- finding -----
+    def find(self, locator):
+        return self.wait.until(EC.presence_of_element_located(locator))
+
+    def find_all(self, locator):
         return self.driver.find_elements(*locator)
 
-    def is_element_visible(self, locator, timeout=10):
+    def wait_visible(self, locator):
+        return self.wait.until(EC.visibility_of_element_located(locator))
+
+    def is_visible(self, locator, timeout=3):
         try:
-            WebDriverWait(self.driver, timeout).until(
-                EC.visibility_of_element_located(locator)
-            )
+            WebDriverWait(self.driver, timeout).until(EC.visibility_of_element_located(locator))
             return True
         except TimeoutException:
             return False
 
-    def click(self, locator):
-        element = self.wait.until(
-            EC.element_to_be_clickable(locator)
-        )
-        element.click()
+    def is_present(self, locator, timeout=3):
+        """True if the element is in the DOM (it may still be invisible, e.g. animated on scroll)."""
+        try:
+            WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located(locator))
+            return True
+        except TimeoutException:
+            return False
 
-    def type_text(self, locator, text):
-        element = self.wait.until(
-            EC.visibility_of_element_located(locator)
-        )
-        element.clear()
-        element.send_keys(text)
+    # ----- actions -----
+    def click(self, locator):
+        """Click an element. If a toast (or another overlay) covers it, scroll it into
+        view and click it with JavaScript instead."""
+        element = self.wait.until(EC.element_to_be_clickable(locator))
+        try:
+            element.click()
+        except ElementClickInterceptedException:
+            self.driver.execute_script(
+                "arguments[0].scrollIntoView({block: 'center'}); arguments[0].click();", element)
+
+    def js_click(self, locator):
+        el = self.find(locator)
+        self.driver.execute_script("arguments[0].click();", el)
+
+    def type_text(self, locator, text, clear=True):
+        el = self.wait_visible(locator)
+        if clear:
+            el.clear()
+        el.send_keys(text)
 
     def get_text(self, locator):
-        return self.find_element(locator).text.strip()
+        return self.wait_visible(locator).text.strip()
 
-    def get_attribute(self, locator, attribute):
-        return self.find_element(locator).get_attribute(attribute)
+    def get_attribute(self, locator, name):
+        return self.find(locator).get_attribute(name)
 
-    def wait_for_url(self, partial_url, timeout=5):
-        WebDriverWait(self.driver, timeout).until(
-            EC.url_contains(partial_url)
-        )
+    # ----- toast messages -----
+    def get_toast_text(self, timeout=5):
+        try:
+            el = WebDriverWait(self.driver, timeout).until(
+                EC.visibility_of_element_located(self.TOAST)
+            )
+            return el.text.strip()
+        except TimeoutException:
+            return ""

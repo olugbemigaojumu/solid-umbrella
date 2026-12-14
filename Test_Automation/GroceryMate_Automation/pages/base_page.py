@@ -7,7 +7,6 @@ from utils.constants import DEFAULT_TIMEOUT
 
 
 class BasePage:
-    # Toast messages (react-hot-toast style). UNVERIFIED locator: confirm with real HTML.
     TOAST = (By.XPATH, "//div[@role='status']")
 
     def __init__(self, driver, timeout=DEFAULT_TIMEOUT):
@@ -47,7 +46,7 @@ class BasePage:
             return False
 
     def is_present(self, locator, timeout=3):
-        """True if the element is in the DOM (it may still be invisible, e.g. animated on scroll)."""
+        """True if the element is in the DOM (it may still be invisible, e.g., animated on scroll)."""
         try:
             WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located(locator))
             return True

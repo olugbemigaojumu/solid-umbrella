@@ -7,13 +7,12 @@ from utils.constants import AUTH_URL
 class LoginPage(BasePage):
     URL = AUTH_URL
 
-    # The form has no ids/names, so we anchor on type + placeholder + class.
+    # The form has no ids/names, so locators are found using type + placeholder + class.
     EMAIL_INPUT = (By.XPATH, "//input[@type='email' and @placeholder='Email address']")
     PASSWORD_INPUT = (By.XPATH, "//input[@type='password' and @placeholder='Password']")
     SIGN_IN_BUTTON = (By.XPATH, "//button[@type='submit' and contains(@class,'submit-btn')]")
     CREATE_ACCOUNT_LINK = (By.XPATH, "//a[contains(@class,'switch-link')]")
     HOME_LINK = (By.XPATH, "//a[contains(@class,'home-link')]")
-    # Footer 'My Account' link shown only when logged in (it points to /auth, but is not 'Sign In')
     LOG_OUT_LINK = (By.XPATH, "//a[normalize-space()='Log Out']")
 
     def open_page(self):
@@ -46,8 +45,10 @@ class LoginPage(BasePage):
         return self
 
     def wait_until_login_completed(self):
-        """A successful login redirects to the home page and the footer shows 'Log Out'.
-        The footer is animated on scroll (react-reveal), so check presence, not visibility."""
+        """
+        A successful login redirects to the homepage and the footer shows 'Log Out'.
+        The footer is animated on scroll (react-reveal), so we check the presence, not the visibility.
+        """
         self.find(self.LOG_OUT_LINK)
         return self
 

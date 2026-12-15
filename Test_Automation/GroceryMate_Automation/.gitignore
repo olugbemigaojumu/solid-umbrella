@@ -8,7 +8,10 @@ __pycache__/
 
 # Test output
 reports/
-*.html
+
+# Secrets and logs
+.env
+*.log
 
 # PyCharm
 .idea/

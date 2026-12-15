@@ -69,33 +69,36 @@ screenshot** of the browser at the moment of failure.
 
 ## Automated test cases
 
+21 tests: 12 are expected to pass and 9 are expected to fail because of application defects.
+
 | Feature | Test cases |
 |---------|-----------|
-| Product rating | TC-01 rate after purchase · TC-04 non-buyer cannot rate · TC-05 buying one product does not allow rating another · TC-13 no stars rejected · TC-14 no second rating · TC-16 review text is shown · TC-18 edited review over 500 characters is rejected |
-| Age verification | TC-22 exactly 18 · TC-23 turns 18 tomorrow · TC-30 minor denied · TC-24 empty date · TC-25 invalid date · TC-27 future date · TC-32 not remembered in a new session |
-| Shipping cost | TC-33 item added · TC-34 item removed · TC-35 quantity changed · TC-36 10.00 € · TC-38 19.99 € · TC-39 20.00 € · TC-40 20.01 € |
+| Product rating (6) | TC-01 rate after purchase · TC-04 non-buyer cannot rate · TC-13 no stars rejected · TC-14 no second rating · TC-16 review text is shown · TC-18 edited review over 500 characters is rejected |
+| Age verification (6) | TC-22 exactly 18 · TC-23 turns 18 tomorrow · TC-24 empty date · TC-25 invalid date · TC-27 future date · TC-32 not remembered in a new session |
+| Shipping cost (9) | TC-33 item added · TC-36 10.50 € · TC-38 19.99 € · TC-39 20.00 € · TC-40 20.01 € · TC-34/TC-35 toggling the + / - buttons across the 20 € threshold (4 variants) |
 
-### Selection criteria
+### Expected results
 
-1. **Risk / security** – cases where a failure lets something through that must be blocked
-   (underage access, ratings by non-buyers) or charges the customer wrongly (shipping).
-2. **Core happy path** – at least one case showing the feature works.
-3. **Boundary values** – exactly 18 years, the 20.00 € free-shipping threshold and its neighbours.
-4. **One case per equivalence class** – similar inputs expecting the same result are not repeated.
-5. **Known defects** – failed manual cases that are still relevant stay in, so the report shows them.
-
-## Known failing tests (application defects)
-
-These tests are expected to fail until the application is fixed; they are real assertions, not skipped.
-
-| Test case | Defect |
-|-----------|--------|
-| TC-16 | Review text is saved but not displayed after submitting |
-| TC-18 | Review longer than 500 characters is accepted when editing |
-| TC-24, TC-25, TC-27 | Age modal accepts empty, invalid and future dates |
-| TC-34, TC-35 | Shipping cost is not updated when an item is removed or the quantity changes |
-
-Not automated: TC-37 (the app has no order summary page).
+| TC | Expected result | Status |
+|----|-----------------|--------|
+| TC-01 | Buyer's rating is accepted; the form is replaced by "You have already reviewed this product." | Pass |
+| TC-04 | Non-buyer sees "You need to buy this product to tell us your opinion!" and no rating form | Pass |
+| TC-13 | Submitting without stars shows "Please check your input." | Pass |
+| TC-14 | A second rating of the same product is not possible | Pass |
+| TC-16 | Submitted review text is displayed | **Fails** (defect) |
+| TC-18 | Editing a review to 501 characters shows "Review must not be more than 500 characters." | **Fails** (defect) |
+| TC-22 | Exactly 18 today: modal closes, store accessible | Pass |
+| TC-23 | Turns 18 tomorrow: "You are underage. You can still browse the site, but you will not be able to view alcohol products." | Pass |
+| TC-24 | Empty date: "Date of birth is required." | **Fails** (app shows the underage message) |
+| TC-25 | Invalid date: "Invalid date of birth. Please use DD-MM-YYYY." | **Fails** (app shows the underage message) |
+| TC-27 | Future date: "Invalid date of birth. Please use DD-MM-YYYY." | **Fails** (app shows the underage message) |
+| TC-32 | Verification does not last into a new session; the modal appears again | Pass |
+| TC-36 | Basket 10.50 €: shipping 5.00 € | Pass |
+| TC-38 | Basket 19.99 €: shipping 5.00 € | Pass |
+| TC-39 | Basket 20.00 €: shipping 0.00 € | Pass |
+| TC-40 | Basket 20.01 €: shipping 0.00 € | Pass |
+| TC-33 | Basket 18.00 € plus a product (20.40 €): shipping goes from 5.00 € to 0.00 € | Pass |
+| TC-34/35 (4 variants) | After toggling + / - across 20 €, shipping matches the total (5.00 € below 20 €, free from 20 €) | **Fail** (defect) |
 
 ## Design notes
 

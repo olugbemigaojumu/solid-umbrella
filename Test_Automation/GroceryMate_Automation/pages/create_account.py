@@ -5,10 +5,7 @@ from utils.constants import AUTH_URL
 
 
 class CreateAccountPage(BasePage):
-    """Registration view of /auth (reached via 'Create a new account')."""
     URL = AUTH_URL
-
-    # The registration form has no ids/names, so anchor on type + placeholder + class.
     FULL_NAME_INPUT = (By.XPATH, "//input[@type='text' and @placeholder='Full Name']")
     EMAIL_INPUT = (By.XPATH, "//input[@type='email' and @placeholder='Email address']")
     PASSWORD_INPUT = (By.XPATH, "//input[@type='password' and @placeholder='Password']")
@@ -17,7 +14,9 @@ class CreateAccountPage(BasePage):
     HOME_LINK = (By.XPATH, "//a[contains(@class,'home-link')]")
 
     def open_page(self):
-        """Open /auth and switch to the registration view."""
+        """
+        Open /auth and switch to the registration view.
+        """
         self.open(self.URL)
         self.click((By.XPATH, "//a[contains(@class,'switch-link')]"))  # 'Create a new account'
         self.wait_visible(self.FULL_NAME_INPUT)
@@ -47,8 +46,10 @@ class CreateAccountPage(BasePage):
         return self.is_visible(self.FULL_NAME_INPUT, timeout)
 
     def wait_until_redirected_to_login(self):
-        """After a successful sign up the app switches to the login view
-        (Full Name field disappears, button label becomes 'Sign In')."""
+        """
+        After a successful signup the app switches to the login view
+        (Full Name field disappears, button-label becomes 'Sign In').
+        """
         self.wait_visible((By.XPATH, "//button[@type='submit'][normalize-space()='Sign In']"))
         return not self.is_registration_form_visible(timeout=1)
 

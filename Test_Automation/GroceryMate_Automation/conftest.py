@@ -1,7 +1,7 @@
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
-
+from pytest_html import extras
 from pages.checkout import CheckoutPage
 from pages.create_account import CreateAccountPage
 from pages.login import LoginPage
@@ -32,7 +32,9 @@ def driver(request):
 
 @pytest.fixture
 def new_user(driver):
-    """Registers a brand-new user, logs in and returns the e-mail (no purchase made)."""
+    """
+    Registers a brand-new user, logs in, and returns the e-mail (no purchase made).
+    """
     email = unique_email("user")
     register = CreateAccountPage(driver).open_page()
     register.register(unique_name(), email, DEFAULT_PASSWORD)
@@ -43,8 +45,10 @@ def new_user(driver):
 
 @pytest.fixture
 def new_buyer(driver, new_user):
-    """Factory fixture: new_buyer('Celery') buys the product as the freshly registered user
-    (the browser is already logged in as that user) and returns the user's e-mail."""
+    """
+    Factory fixture: new_buyer('Celery') buys the product as the freshly registered user
+    (the browser is already logged in as that user) and returns the user's e-mail.
+    """
     def _buy(product, quantity=1):
         ShopPage(driver).add_product_to_cart(product, quantity)
         checkout = CheckoutPage(driver).open_page()
@@ -56,12 +60,13 @@ def new_buyer(driver, new_user):
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """Attach a screenshot to the HTML report when a test fails."""
+    """
+    Attach a screenshot to the HTML report when a test fails.
+    """
     outcome = yield
     report = outcome.get_result()
     if report.when in ("setup", "call") and report.failed:
         drv = getattr(item, "driver", None)
         if drv is not None:
-            from pytest_html import extras
             png = drv.get_screenshot_as_base64()
             report.extras = getattr(report, "extras", []) + [extras.png(png, "Failure screenshot")]
